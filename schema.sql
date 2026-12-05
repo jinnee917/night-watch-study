@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS responses (id TEXT PRIMARY KEY, payload TEXT NOT NULL, received_at TEXT NOT NULL);
+
