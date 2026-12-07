@@ -1,5 +1,5 @@
 import {codeDescription} from '../../lib/description-coding.mjs';
-import {normalize} from '../../lib/normalize.mjs';
+import {normalize, reviewAnswers} from '../../lib/normalize.mjs';
 
 const maxBytes = 48000;
 const encoder = new TextEncoder();
@@ -57,7 +57,7 @@ export async function onRequest({request, env}) {
     if (!value) return json(400,{error:'Invalid or incomplete response'});
     await env.STUDY_DB.prepare('INSERT OR IGNORE INTO responses VALUES (?, ?, ?)')
       .bind(value.id,JSON.stringify(value),new Date().toISOString()).run();
-    return json(200,{saved:true});
+    return json(200,{saved:true, answers:reviewAnswers(value)});
   } catch {
     return json(500,{error:'Could not process responses'});
   }

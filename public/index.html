@@ -105,8 +105,9 @@
 </section>
 <section id="describe" hidden><form class="card" id="descriptionForm"><h2>Describe the painting</h2><p><label for="description">Imagine a friend has never seen this painting. How would you describe it in a few sentences?</label></p><div class="frame describe-visual" id="descriptionViewer"></div><textarea id="description" required></textarea><div class="actions"><button type="submit" class="primary">Continue</button></div></form></section>
 <section id="questions" hidden><form class="card" id="questionForm"><h2 id="questionTitle" tabindex="-1">Look at the marked detail</h2><p id="questionProgress"></p><div id="questionViewer" class="frame"></div><fieldset><legend>What does the outlined area contain?</legend><label><input required type="radio" name="origin" value="surviving"> Surviving painting only</label><label><input type="radio" name="origin" value="added"> Reconstructed material only</label><label><input type="radio" name="origin" value="mixed"> Both surviving painting and reconstructed material</label><label><input type="radio" name="origin" value="unsure"> I’m not sure</label></fieldset><label>How confident are you? <select required name="confidence"><option value="">Select</option><option value="1">1 · Not confident</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Very confident</option></select></label><div class="actions"><button class="primary">Continue</button></div></form></section>
-<section id="results" hidden><div class="card results-card"><h2>Study results</h2><p>Responses from all devices connected to this study server. Automatic coding flags explicit reconstruction references and mentions of known details for researcher review.</p><form id="resultsForm"><label>Researcher access key <input id="researchKey" type="password" required autocomplete="current-password"></label> <button>Refresh results</button></form><p id="resultsStatus" role="status"></p><div id="groupSummaries" class="choices"></div><div id="responseList"></div></div></section>
+<section id="results" hidden><div class="card results-card"><h2>Study results</h2><p>Responses from all devices connected to this study server.</p><details><summary>How written answers are coded</summary><ul><li><strong>Change or reconstruction mentioned</strong> — The response refers to an addition, removal, or reconstruction, for example, “something was added.”</li><li><strong>Selected detail mentioned</strong> — The response names a detail tracked by this study, such as the left railing or rightmost helmet, without mentioning a change.</li><li><strong>No coding cue matched</strong> — The automatic rules found neither cue. A detailed description can still fall into this group.</li></ul><p>These labels describe what the rules matched. Review the full response before drawing conclusions about attention, understanding, or comparison accuracy.</p></details><form id="resultsForm"><label>Researcher access key <input id="researchKey" type="password" required autocomplete="current-password"></label> <button>Refresh results</button></form><p id="resultsStatus" role="status"></p><div id="groupSummaries" class="choices"></div><div id="responseList"></div></div></section>
 <section id="done" hidden><div class="card"><h2>Session complete</h2><p id="submitStatus" role="status"></p><button id="retrySubmit" hidden>Retry submission</button><div class="actions"><button id="restart" disabled>Start a new session</button></div></div></section>
+<section id="answerReview" hidden><div class="card"><h2 id="answerReviewTitle" tabindex="-1">Session complete</h2><p>Your response has been submitted.</p><h3>Correct answers</h3><ol id="answerReviewList"></ol><div class="actions"><button id="reviewRestart">Start a new session</button></div></div></section>
 </main>
 <footer>Images: Rijksmuseum, Amsterdam. <a href="https://www.rijksmuseum.nl/en/press/press-releases/for-the-first-time-in-300-years-the-night-watch-is-complete-again" target="_blank" rel="noopener">Source</a></footer>
 <script>
@@ -294,6 +295,24 @@ get('restart').onclick = () => {
   session = null;
   screen('home');
 };
+get('reviewRestart').onclick = get('restart').onclick;
+function showAnswerReview(answers) {
+  const origins = {surviving:'Surviving painting only',added:'Reconstructed material only',mixed:'Both surviving painting and reconstructed material',unsure:'I’m not sure'};
+  const list = answers.map(({detail, origin, answer}) => {
+    const item = document.createElement('li');
+    const title = document.createElement('strong');
+    title.textContent = details.find(entry=>entry.id===detail)?.label ?? detail;
+    const correct = document.createElement('div');
+    correct.textContent = 'Correct answer: '+origins[answer];
+    const selectedAnswer = document.createElement('div');
+    selectedAnswer.textContent = 'Your answer: '+origins[origin];
+    item.append(title,correct,selectedAnswer);
+    return item;
+  });
+  get('answerReviewList').replaceChildren(...list);
+  screen('answerReview');
+  get('answerReviewTitle').focus();
+}
 async function submitResponse() {
   get('restart').disabled = true;
   get('retrySubmit').hidden = true;
@@ -308,8 +327,8 @@ async function submitResponse() {
       method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(session)
     });
     if (!result.ok) throw Error('Submission rejected');
-    get('submitStatus').textContent = 'Your response has been submitted.';
-    get('restart').disabled = false;
+    const saved = await result.json();
+    showAnswerReview(saved.answers);
   } catch {
     get('submitStatus').textContent = 'Submission failed. Please retry.';
     get('retrySubmit').hidden = false;
@@ -371,9 +390,9 @@ async function refreshResults() {
       const writtenTitle = document.createElement('h4');
       writtenTitle.textContent = 'Written answers';
       written.append(writtenTitle, makeMetrics([
-        ['Explicit reconstruction reference', codes[0]],
-        ['Detail mentioned only', codes[1]],
-        ['No reference detected', codes[2]]
+        ['Change or reconstruction mentioned', codes[0]],
+        ['Selected detail mentioned', codes[1]],
+        ['No coding cue matched', codes[2]]
       ]));
       panel.append(title, interaction, metrics, written);
       summaries.append(panel);
@@ -409,7 +428,7 @@ async function refreshResults() {
         description.textContent=row.description;
         const coding=document.createElement('p');
         const {category,evidence}=row.descriptionCoding;
-        const labels = {explicit:'Explicit reconstruction reference', 'detail-only':'Reconstructed detail mentioned', 'no-match':'No reference detected'};
+        const labels = {explicit:'Change or reconstruction mentioned', 'detail-only':'Selected detail mentioned', 'no-match':'No coding cue matched'};
         coding.textContent='Automatic coding · '+labels[category]+(evidence ? ' · “'+evidence+'”' : '');
         const items=document.createElement('ul');
         const choices={surviving:'Surviving painting',added:'Reconstructed area',mixed:'Both surviving and reconstructed',unsure:'Not sure'};
