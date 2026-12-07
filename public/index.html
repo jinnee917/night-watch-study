@@ -99,7 +99,7 @@
 </div>
 <div class="artwork-stage"><div class="frame" id="viewer"></div></div>
 <div class="view-controls"><p id="instructions"></p>
-<div class="toolbar" id="toggles"><button id="orig" aria-pressed="false">Surviving painting</button><button id="rest" aria-pressed="true">AI-assisted reconstruction</button></div>
+<div class="toolbar" id="toggles"><button id="orig" aria-pressed="true">Surviving painting</button><button id="rest" aria-pressed="false">AI-assisted reconstruction</button></div>
 <div id="rangeBar" class="labels comparison-notes" hidden><span>Surviving painting</span><span>AI-assisted reconstruction</span></div></div>
 <div class="actions"><button class="primary" id="continue" disabled>Go to questionnaire</button></div>
 </section>
@@ -127,7 +127,7 @@ const assets = {
   reconstruction: './reconstruction.jpg'
 };
 const details = globalThis.nightWatchItems;
-let selected = 'reconstruction';
+let selected = 'original';
 let session = null;
 let viewingMethod = 'toggle';
 const ready = {};
@@ -207,7 +207,7 @@ get('orig').onclick = () => {selected='original';update()};
 get('rest').onclick = () => {selected='reconstruction';update()};
 function start(mode) {
   viewingMethod = mode;
-  selected = 'reconstruction';
+  selected = mode === 'toggle' ? 'original' : 'reconstruction';
   move(50);
   get('groupLabel').textContent = mode === 'toggle' ? 'Method 1' : 'Method 2';
   get('instructions').textContent = mode === 'toggle'
