@@ -68,7 +68,7 @@
 #view .actions{grid-row:4;justify-content:flex-end;border-top:1px solid var(--line);padding-top:7px;margin:0}
 @media(max-height:480px){.artwork-title .meta{display:none}.view-state>main{padding-block:6px}#view{height:calc(100svh - 12px);gap:4px}.view-nav,.artwork-title{padding-block:3px}#view .actions{padding-top:3px}}
 </style></head>
-<body><header><strong>IM Final · Digital Exhibition</strong><div class="toolbar header-tools"><a href="/results">Researcher results</a></div></header>
+<body><header><strong>IM Final · Digital Exhibition</strong><div class="toolbar header-tools"><a href="/?view=results">Researcher results</a></div></header>
 <main>
 <section id="cover" class="cover" aria-labelledby="coverTitle">
 <img class="cover-art" src="./surviving.jpg" alt="">
@@ -106,7 +106,7 @@
 <section id="describe" hidden><form class="card" id="descriptionForm"><h2>Describe the painting</h2><p><label for="description">Imagine a friend has never seen this painting. How would you describe it in a few sentences?</label></p><div class="frame describe-visual" id="descriptionViewer"></div><textarea id="description" required></textarea><div class="actions"><button type="submit" class="primary">Continue</button></div></form></section>
 <section id="questions" hidden><form class="card" id="questionForm"><h2 id="questionTitle" tabindex="-1">Look at the marked detail</h2><p id="questionProgress"></p><div id="questionViewer" class="frame"></div><fieldset><legend>What does the outlined area contain?</legend><label><input required type="radio" name="origin" value="surviving"> Surviving painting only</label><label><input type="radio" name="origin" value="added"> Reconstructed material only</label><label><input type="radio" name="origin" value="mixed"> Both surviving painting and reconstructed material</label><label><input type="radio" name="origin" value="unsure"> I’m not sure</label></fieldset><label>How confident are you? <select required name="confidence"><option value="">Select</option><option value="1">1 · Not confident</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Very confident</option></select></label><div class="actions"><button class="primary">Continue</button></div></form></section>
 <section id="results" hidden><div class="card results-card"><h2>Study results</h2><p>Responses from all devices connected to this study server. Automatic coding flags explicit reconstruction references and mentions of known details for researcher review.</p><form id="resultsForm"><label>Researcher access key <input id="researchKey" type="password" required autocomplete="current-password"></label> <button>Refresh results</button></form><p id="resultsStatus" role="status"></p><div id="groupSummaries" class="choices"></div><div id="responseList"></div></div></section>
-<section id="done" hidden><div class="card"><h2>Session complete</h2><p id="submitStatus" role="status"></p><button id="retrySubmit" hidden>Retry submission</button><div class="actions"><button class="primary" id="export">Download responses</button><button id="restart" disabled>Start a new session</button></div></div></section>
+<section id="done" hidden><div class="card"><h2>Session complete</h2><p id="submitStatus" role="status"></p><button id="retrySubmit" hidden>Retry submission</button><div class="actions"><button id="restart" disabled>Start a new session</button></div></div></section>
 </main>
 <footer>Images: Rijksmuseum, Amsterdam. <a href="https://www.rijksmuseum.nl/en/press/press-releases/for-the-first-time-in-300-years-the-night-watch-is-complete-again" target="_blank" rel="noopener">Source</a></footer>
 <script src="./study-items.js"></script>
@@ -277,14 +277,6 @@ get('questionForm').onsubmit = event => {
   if (session.responses.length < details.length) renderQuestion();
   else { screen('done'); submitResponse(); }
 };
-get('export').onclick = () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(session,null,2)],{type:'application/json'}));
-  const link = document.createElement('a');
-  link.href=url;
-  link.download='im-final-responses.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url),1000);
-};
 get('restart').onclick = () => {
   get('descriptionForm').reset();
   selected='reconstruction';
@@ -297,7 +289,7 @@ async function submitResponse() {
   get('restart').disabled = true;
   get('retrySubmit').hidden = true;
   if (location.protocol === 'file:') {
-    get('submitStatus').textContent = 'Offline preview. Download this response or open the hosted study to submit it.';
+    get('submitStatus').textContent = 'Offline preview. Open the hosted study to submit a response.';
     get('restart').disabled = false;
     return;
   }
@@ -310,7 +302,7 @@ async function submitResponse() {
     get('submitStatus').textContent = 'Your response has been submitted.';
     get('restart').disabled = false;
   } catch {
-    get('submitStatus').textContent = 'Submission failed. Retry or download a backup copy.';
+    get('submitStatus').textContent = 'Submission failed. Please retry.';
     get('retrySubmit').hidden = false;
   }
 }
@@ -439,10 +431,11 @@ get('resultsForm').onsubmit = async event => {
   clearInterval(refreshTimer);
   if (await refreshResults()) refreshTimer=setInterval(refreshResults,10000);
 };
-if (location.pathname.replace(/\/$/, '') === '/results') screen('results');
+const isResultsPage = new URLSearchParams(location.search).get('view') === 'results' || location.pathname.replace(/\/$/, '') === '/results';
+if (isResultsPage) screen('results');
 else {
   screen('cover');
   load('original',assets.original);
 }
-if (location.pathname.replace(/\/$/, '') !== '/results') load('reconstruction',assets.reconstruction);
+if (!isResultsPage) load('reconstruction',assets.reconstruction);
 </script></body></html>
