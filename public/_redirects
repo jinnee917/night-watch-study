@@ -1,2 +1,1 @@
-/results /index.html 200
-
+# Pages SPA fallback serves /results without changing its URL.
