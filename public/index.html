@@ -335,6 +335,9 @@ async function submitResponse() {
   }
 }
 get('retrySubmit').onclick = submitResponse;
+function formatAccuracy(correct, total) {
+  return total ? (100 * correct / total).toLocaleString('en-US', {maximumFractionDigits:1})+'%' : '—';
+}
 function makeMetrics(items) {
   const metrics = document.createElement('dl');
   metrics.className = 'result-metrics';
@@ -382,7 +385,7 @@ async function refreshResults() {
       interaction.textContent = index===0 ? 'Button comparison' : 'Slider comparison';
       const metrics = makeMetrics([
         ['Submissions', current.length],
-        ['Correct answers', correct+' / '+answers.length],
+        ['Accuracy', formatAccuracy(correct,answers.length)],
         ['Mean confidence', answers.length ? confidence+' / 5' : '—']
       ]);
       const written = document.createElement('div');
@@ -414,7 +417,7 @@ async function refreshResults() {
         entry.open = openResponses.has(row.id);
         const heading = document.createElement('summary');
         const score = row.responses.filter(answer=>answer.correct).length;
-        heading.textContent = score+' / '+row.responses.length+' correct';
+        heading.textContent = formatAccuracy(score,row.responses.length)+' accuracy';
         const received = document.createElement('time');
         received.dateTime = row.receivedAt;
         received.textContent = new Date(row.receivedAt).toLocaleString();
