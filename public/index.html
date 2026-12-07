@@ -109,7 +109,16 @@
 <section id="done" hidden><div class="card"><h2>Session complete</h2><p id="submitStatus" role="status"></p><button id="retrySubmit" hidden>Retry submission</button><div class="actions"><button id="restart" disabled>Start a new session</button></div></div></section>
 </main>
 <footer>Images: Rijksmuseum, Amsterdam. <a href="https://www.rijksmuseum.nl/en/press/press-releases/for-the-first-time-in-300-years-the-night-watch-is-complete-again" target="_blank" rel="noopener">Source</a></footer>
-<script src="./study-items.js"></script>
+<script>
+globalThis.nightWatchItems = [
+  {id:'left-reconstructed-faces', label:'Two faces on the far left', crop:[0,44,15,17], mark:[1.8,49.5,8,5.8]},
+  {id:'balustrade', label:'Lower-left balustrade', crop:[4,70,20,28], mark:[8.2,77,3,17]},
+  {id:'helmet-edge', label:'Rightmost helmet and surrounding detail', crop:[86,34,14,25], mark:[91,39,8.7,17]},
+  {id:'golden-girl', label:'Girl in gold', crop:[28,53,24,34], mark:[36.7,59.2,4.5,7.5]}
+];
+
+
+</script>
 <script>
 const get = id => document.getElementById(id);
 const assets = {
@@ -226,7 +235,7 @@ function startQuestionnaire() {
   get('descriptionForm').reset();
   get('descriptionViewer').hidden = !ready.reconstruction;
   get('questionViewer').hidden = !ready.reconstruction;
-  session = {id:globalThis.crypto?.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),mode:viewingMethod, questionnaireVersion:3, artwork:'The Night Watch', description:'',responses:[]};
+  session = {id:globalThis.crypto?.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),mode:viewingMethod, questionnaireVersion:4, artwork:'The Night Watch', description:'',responses:[]};
   const area = get('descriptionViewer');
   area.replaceChildren();
   layer('reconstruction',area).image.src = views.reconstruction.image.src;
@@ -338,7 +347,7 @@ async function refreshResults() {
     list.replaceChildren();
     for (const [index,method] of ['toggle','slider'].entries()) {
       const group = rows.filter(row=>row.mode===method);
-      const current = group.filter(row=>row.questionnaireVersion===3);
+      const current = group.filter(row=>row.questionnaireVersion===4);
       const answers = current.flatMap(row=>row.responses);
       const correct = answers.filter(answer=>answer.correct).length;
       const confidence = answers.length ? (answers.reduce((total,answer)=>total+answer.confidence,0)/answers.length).toFixed(1) : '—';
@@ -391,7 +400,7 @@ async function refreshResults() {
         received.dateTime = row.receivedAt;
         received.textContent = new Date(row.receivedAt).toLocaleString();
         heading.append(received);
-        if (row.questionnaireVersion!==3) {
+        if (row.questionnaireVersion!==4) {
           const version = document.createElement('span');
           version.textContent = 'Earlier questionnaire';
           heading.append(version);
@@ -408,7 +417,7 @@ async function refreshResults() {
           const item=document.createElement('li');
           const priorLabels = {'lower-shadow':'Bottom foreground shadow','helmet-edge':'Outer edge of the rightmost helmet'};
           const currentLabel = details.find(detail=>detail.id===answer.detail)?.label ?? answer.detail;
-          const label = row.questionnaireVersion===3 ? currentLabel : priorLabels[answer.detail] ?? currentLabel;
+          const label = row.questionnaireVersion===4 ? currentLabel : priorLabels[answer.detail] ?? currentLabel;
           const verdict=answer.origin==='unsure' ? 'Unsure' : answer.correct ? 'Correct' : 'Incorrect';
           item.textContent=label+' · '+choices[answer.origin]+' · '+verdict+' · Confidence '+answer.confidence+'/5';
           items.append(item);
