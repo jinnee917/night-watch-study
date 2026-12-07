@@ -438,7 +438,10 @@ async function refreshResults() {
           const currentLabel = details.find(detail=>detail.id===answer.detail)?.label ?? answer.detail;
           const label = row.questionnaireVersion===4 ? currentLabel : priorLabels[answer.detail] ?? currentLabel;
           const verdict=answer.origin==='unsure' ? 'Unsure' : answer.correct ? 'Correct' : 'Incorrect';
-          item.textContent=label+' · '+choices[answer.origin]+' · '+verdict+' · Confidence '+answer.confidence+'/5';
+          const correct = choices[answer.answer];
+          item.textContent=label+' · Selected: '+choices[answer.origin]
+            +(correct ? ' · Correct answer: '+correct : '')
+            +' · '+verdict+' · Confidence '+answer.confidence+'/5';
           items.append(item);
         }
         entry.append(heading,description,coding,items);

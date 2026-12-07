@@ -44,7 +44,9 @@ export async function onRequest({request, env}) {
       ).all();
       return json(200,results.map(row=>{
         const response = JSON.parse(row.payload);
-        return {...response,descriptionCoding:codeDescription(response.description),receivedAt:row.received_at};
+        const answers = new Map(reviewAnswers(response).map(({detail,answer}) => [detail,answer]));
+        const responses = response.responses.map(item => ({...item, answer:answers.get(item.detail)}));
+        return {...response,responses,descriptionCoding:codeDescription(response.description),receivedAt:row.received_at};
       }));
     }
     if (request.method !== 'POST') return json(405,{error:'Method not allowed'});
